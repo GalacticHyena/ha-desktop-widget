@@ -1,0 +1,195 @@
+<Window x:Class="HaDesktopWidget.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nastavení Home Assistant Widgetu (YAML &amp; Templates)"
+        Width="960" Height="700"
+        MinWidth="780" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        Foreground="#F1F5F9"
+        FontFamily="Segoe UI">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Section 1: Home Assistant Connection -->
+        <Border Grid.Row="0" Background="#162033" BorderBrush="#26334D" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="115"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="Připojení k Home Assistantu" FontSize="13.5" FontWeight="SemiBold" Foreground="#38BDF8" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="URL adresa HA:" VerticalAlignment="Center" Foreground="#CBD5E1" Margin="0,0,8,6"/>
+                <TextBox x:Name="UrlBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,8,6"/>
+                <Button Grid.Row="1" Grid.Column="2" Content="Otestovat" Style="{StaticResource SecondaryBtnStyle}" Click="TestConnection_Click" Margin="0,0,0,6"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Access Token:" VerticalAlignment="Center" Foreground="#CBD5E1" Margin="0,0,8,0"/>
+                <TextBox x:Name="TokenBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,8,0" ToolTip="Long-Lived Access Token z vašeho profilu v Home Assistantu"/>
+                <TextBlock x:Name="TestStatusText" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" FontSize="11.5" Foreground="#94A3B8" MaxWidth="220" TextWrapping="Wrap"/>
+            </Grid>
+        </Border>
+
+        <!-- Section 2: Appearance & Startup -->
+        <Border Grid.Row="1" Background="#162033" BorderBrush="#26334D" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="46"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="54"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Průhlednost:" VerticalAlignment="Center" Foreground="#CBD5E1" Margin="0,0,8,0"/>
+                <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="15" Maximum="100" Value="72" VerticalAlignment="Center" ValueChanged="OpacitySlider_ValueChanged"/>
+                <TextBlock x:Name="OpacityValueText" Grid.Column="2" Text="72 %" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#38BDF8" FontWeight="SemiBold"/>
+
+                <TextBlock Grid.Column="3" Text="Obnovovat (s):" VerticalAlignment="Center" Foreground="#CBD5E1" Margin="14,0,6,0"/>
+                <TextBox x:Name="IntervalBox" Grid.Column="4" Style="{StaticResource DarkTextBoxStyle}" Text="5"/>
+
+                <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <CheckBox x:Name="AlwaysOnTopCheck" Content="Vždy navrchu" Foreground="#E2E8F0" Margin="0,0,14,0" VerticalContentAlignment="Center"/>
+                    <CheckBox x:Name="LockPositionCheck" Content="Zamknout pozici" Foreground="#E2E8F0" Margin="0,0,14,0" VerticalContentAlignment="Center"/>
+                    <CheckBox x:Name="StartWithWindowsCheck" Content="Spustit při startu Windows" Foreground="#38BDF8" FontWeight="SemiBold" VerticalContentAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Section 3: YAML Editor (left) + Entity Helper Browser (right) -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.6*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- YAML Editor -->
+            <Border Grid.Column="0" Background="#162033" BorderBrush="#26334D" BorderThickness="1" CornerRadius="12" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="Dashboard YAML (dashboard.yaml)" FontSize="13.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                            <TextBlock x:Name="YamlPathText" Text="" FontSize="10.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="📁 Cesta" Style="{StaticResource SecondaryBtnStyle}" Click="ChangeYamlPath_Click" Margin="0,0,5,0" FontSize="11.5" Padding="8,4" ToolTip="Vybrat vlastní cestu k souboru dashboard.yaml (např. OneDrive nebo vedle .exe)"/>
+                            <Button Content="💾 Zálohovat" Style="{StaticResource SecondaryBtnStyle}" Click="ExportYaml_Click" Margin="0,0,5,0" FontSize="11.5" Padding="8,4" ToolTip="Uložit zálohu dashboard.yaml na libovolné místo"/>
+                            <Button Content="📂 Načíst" Style="{StaticResource SecondaryBtnStyle}" Click="ImportYaml_Click" Margin="0,0,5,0" FontSize="11.5" Padding="8,4" ToolTip="Načíst konfiguraci ze zálohovaného .yaml souboru"/>
+                            <Button Content="Externí editor" Style="{StaticResource SecondaryBtnStyle}" Click="OpenExternalYaml_Click" FontSize="11.5" Padding="8,4" ToolTip="Otevře dashboard.yaml ve vašem editoru (např. VS Code)"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Quick snippet buttons -->
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+                        <Button Content="+ Template karta" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,6,4" Click="InsertTemplateSnippet_Click" FontSize="11.5" Padding="9,4"/>
+                        <Button Content="+ Podmíněná (show_if)" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,6,4" Click="InsertConditionalSnippet_Click" FontSize="11.5" Padding="9,4"/>
+                        <Button Content="+ Termostat + Expander" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,6,4" Click="InsertClimateExpanderSnippet_Click" FontSize="11.5" Padding="9,4"/>
+                        <Button Content="+ Mřížka (Grid)" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,6,4" Click="InsertGridSnippet_Click" FontSize="11.5" Padding="9,4"/>
+                        <Button Content="Ověřit YAML" Style="{StaticResource SecondaryBtnStyle}" Margin="0,0,0,4" Click="ValidateYaml_Click" FontSize="11.5" Padding="9,4"/>
+                    </WrapPanel>
+
+                    <!-- Monospace YAML TextBox -->
+                    <TextBox x:Name="YamlEditorBox"
+                             Grid.Row="2"
+                             Background="#0B1120"
+                             Foreground="#E2E8F0"
+                             BorderBrush="#334155"
+                             BorderThickness="1"
+                             CaretBrush="#38BDF8"
+                             FontFamily="Consolas"
+                             FontSize="12.5"
+                             AcceptsReturn="True"
+                             AcceptsTab="True"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Auto"
+                             TextWrapping="NoWrap"
+                             Padding="10"/>
+
+                    <TextBlock x:Name="YamlValidationText"
+                               Grid.Row="3"
+                               Text="Tip: V polích name, icon, secondary, content a color můžete použít pravé HA šablony {{ ... }}."
+                               Foreground="#94A3B8"
+                               FontSize="11.5"
+                               Margin="0,6,0,0"
+                               TextWrapping="Wrap"/>
+                </Grid>
+            </Border>
+
+            <!-- Right Column: HA Entity Finder to quickly insert into YAML -->
+            <Border Grid.Column="2" Background="#162033" BorderBrush="#26334D" BorderThickness="1" CornerRadius="12" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Entity z HA" FontSize="13.5" FontWeight="SemiBold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                        <Button x:Name="FetchEntitiesBtn" Grid.Column="1" Content="Načíst entity" Style="{StaticResource SecondaryBtnStyle}" Click="FetchEntities_Click"/>
+                    </Grid>
+
+                    <TextBox x:Name="SearchBox" Grid.Row="1" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,8" TextChanged="SearchBox_TextChanged" ToolTip="Filtrovat entity podle názvu nebo entity_id"/>
+
+                    <ListBox x:Name="AvailableEntitiesList"
+                             Grid.Row="2"
+                             Background="#0F172A"
+                             BorderBrush="#334155"
+                             Foreground="#F1F5F9"
+                             MouseDoubleClick="AvailableEntitiesList_MouseDoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,3">
+                                    <TextBlock Text="{Binding FriendlyName}" FontWeight="Medium" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="{Binding EntityId}" FontSize="10.5" Foreground="#94A3B8"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock x:Name="FetchStatusText" Grid.Row="3" Text="Dvojklikem vložíte entitu rovnou do YAMLu." FontSize="11" Foreground="#94A3B8" Margin="0,6,0,6" TextWrapping="Wrap"/>
+
+                    <Button Grid.Row="4" Content="+ Vložit vybranou do YAML" Style="{StaticResource SecondaryBtnStyle}" Click="InsertSelectedEntityToYaml_Click"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Zrušit" Style="{StaticResource SecondaryBtnStyle}" Width="90" Margin="0,0,10,0" Click="Cancel_Click"/>
+            <Button Content="Uložit a použít" Style="{StaticResource PrimaryBtnStyle}" Width="130" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

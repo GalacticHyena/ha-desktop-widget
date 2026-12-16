@@ -1,0 +1,552 @@
+<Window x:Class="HaDesktopWidget.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Home Assistant Widget"
+        Width="360" Height="460"
+        MinWidth="250" MinHeight="180"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <!-- Reusable body template for Entity, Climate, and Template cards -->
+        <DataTemplate x:Key="EntityCardBodyTemplate">
+            <Grid>
+                <!-- 1) Standard Entity Card -->
+                <Grid Visibility="{Binding StandardVisibility}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Icon}"
+                               Visibility="{Binding IconVisibility}"
+                               FontSize="17"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding DisplayName}"
+                                   Foreground="#F8FAFC"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding SecondaryText}"
+                                   Visibility="{Binding SecondaryVisibility}"
+                                   Foreground="#94A3B8"
+                                   FontSize="11"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,1,0,0"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding StateText}"
+                               Foreground="{Binding StateBrush}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- 2) Thermostat (climate.*) Card -->
+                <Grid Visibility="{Binding ClimateVisibility}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Icon}"
+                                   Visibility="{Binding IconVisibility}"
+                                   FontSize="17"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding DisplayName}"
+                                       Foreground="#F8FAFC"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding ClimateSubtitleText}"
+                                       Foreground="#CBD5E1"
+                                       FontSize="11"
+                                       Margin="0,1,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="2"
+                                Content="{Binding HvacBadgeText}"
+                                Foreground="{Binding ClimateAccentBrush}"
+                                Style="{StaticResource ModePillBtnStyle}"
+                                VerticalAlignment="Center"
+                                ToolTip="Kliknutím přepnete režim termostatu"
+                                Click="ClimateMode_Click"/>
+                    </Grid>
+
+                    <ProgressBar Grid.Row="1"
+                                 Minimum="0" Maximum="100"
+                                 Value="{Binding TempRangeProgress, Mode=OneWay}"
+                                 Height="4"
+                                 Background="#26FFFFFF"
+                                 Foreground="{Binding ClimateAccentBrush}"
+                                 BorderThickness="0"
+                                 Margin="0,0,0,8"/>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="Cílová teplota"
+                                   Foreground="#94A3B8"
+                                   FontSize="11.5"
+                                   VerticalAlignment="Center"/>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="−"
+                                    Style="{StaticResource TempStepBtnStyle}"
+                                    ToolTip="Snížit teplotu"
+                                    Click="ClimateTempDown_Click"/>
+
+                            <TextBlock Text="{Binding TargetTempText}"
+                                       Foreground="#FFFFFF"
+                                       FontSize="14.5"
+                                       FontWeight="Bold"
+                                       MinWidth="64"
+                                       TextAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Margin="6,0"/>
+
+                            <Button Content="+"
+                                    Style="{StaticResource TempStepBtnStyle}"
+                                    ToolTip="Zvýšit teplotu"
+                                    Click="ClimateTempUp_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- 3) RGBCCT + Brightness Light Card (type: light) -->
+                <Grid Visibility="{Binding LightVisibility}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Row 0: Icon + Name + Power pill -->
+                    <Grid Grid.Row="0" Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Icon}"
+                                   Visibility="{Binding IconVisibility}"
+                                   FontSize="17"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding DisplayName}"
+                                       Foreground="#F8FAFC"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding LightSubtitleText}"
+                                       Foreground="#CBD5E1"
+                                       FontSize="11"
+                                       Margin="0,1,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="2"
+                                Content="{Binding LightBadgeText}"
+                                Foreground="{Binding LightAccentBrush}"
+                                Style="{StaticResource ModePillBtnStyle}"
+                                VerticalAlignment="Center"
+                                ToolTip="Kliknutím zapnete / vypnete světlo"
+                                Click="LightToggle_Click"/>
+                    </Grid>
+
+                    <!-- Row 1: Brightness Slider -->
+                    <Grid Grid.Row="1" Margin="0,0,0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="☀" Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center"/>
+                        <Slider Grid.Column="1"
+                                Style="{StaticResource ModernSliderStyle}"
+                                Foreground="{Binding LightAccentBrush}"
+                                Minimum="1" Maximum="100"
+                                Value="{Binding BrightnessPercent, Mode=TwoWay}"
+                                IsMoveToPointEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="LightBrightness_ValueChanged"/>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding BrightnessText}"
+                                   Foreground="#E2E8F0"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Row 2: White Color Temperature Slider (dedicated warm/cool white LEDs) -->
+                    <Grid Grid.Row="2" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="🌡" Foreground="#FCD34D" FontSize="11" VerticalAlignment="Center"/>
+                        <Slider Grid.Column="1"
+                                Style="{StaticResource ColorTempSliderStyle}"
+                                Minimum="{Binding MinColorTempKelvin, Mode=OneWay}"
+                                Maximum="{Binding MaxColorTempKelvin, Mode=OneWay}"
+                                Value="{Binding ColorTempKelvin, Mode=TwoWay}"
+                                IsMoveToPointEnabled="True"
+                                VerticalAlignment="Center"
+                                ToolTip="Teplota bílé (dedikované bílé LED — plný jas)"
+                                ValueChanged="LightColorTemp_ValueChanged"/>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding ColorTempText}"
+                                   Foreground="#CBD5E1"
+                                   FontSize="11"
+                                   FontWeight="Medium"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Row 3: White LED presets (kelvin) | RGB color swatches -->
+                    <WrapPanel Grid.Row="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#FFCC80" Tag="kelvin:2700" ToolTip="Teplá bílá (2700 K · bílé LED)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#FFF3DC" Tag="kelvin:4000" ToolTip="Denní bílá (4000 K · bílé LED)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#DBEAFE" Tag="kelvin:6000" ToolTip="Studená bílá (6000 K · bílé LED)" Click="LightColorSwatch_Click"/>
+                        <Border Width="1" Height="14" Background="#44FFFFFF" Margin="2,0,7,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#EF4444" Tag="rgb:255,40,40" ToolTip="Červená (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#F97316" Tag="rgb:255,115,0" ToolTip="Oranžová (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#FACC15" Tag="rgb:255,215,0" ToolTip="Žlutá (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#22C55E" Tag="rgb:34,210,80" ToolTip="Zelená (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#06B6D4" Tag="rgb:0,210,235" ToolTip="Tyrkysová (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#3B82F6" Tag="rgb:40,120,255" ToolTip="Modrá (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#A855F7" Tag="rgb:168,60,255" ToolTip="Fialová (RGB)" Click="LightColorSwatch_Click"/>
+                        <Button Style="{StaticResource ColorSwatchBtnStyle}" Background="#EC4899" Tag="rgb:255,40,160" ToolTip="Růžová (RGB)" Click="LightColorSwatch_Click"/>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- 4) HA Jinja2 Template Card -->
+                <Grid Visibility="{Binding TemplateVisibility}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Icon}"
+                               Visibility="{Binding IconVisibility}"
+                               FontSize="18"
+                               VerticalAlignment="Top"
+                               Margin="0,1,10,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}"
+                                   Visibility="{Binding TemplateTitleVisibility}"
+                                   Foreground="{Binding TemplateAccentBrush}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,3"/>
+                        <TextBlock Text="{Binding TemplateContent}"
+                                   Foreground="#E2E8F0"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   LineHeight="18"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Full Card Template (supports Grid, Standalone Expander, Attached Expander, and show_if) -->
+        <DataTemplate x:Key="DashboardCardTemplate">
+            <Grid Margin="0,0,0,7" Visibility="{Binding CardVisibility}">
+                <!-- A) Grid / Horizontal Stack Card -->
+                <ItemsControl ItemsSource="{Binding Children}"
+                              Visibility="{Binding GridVisibility}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding GridColumns}"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding CardBackground}"
+                                    BorderBrush="{Binding CardBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="11"
+                                    Padding="10,8"
+                                    Margin="3,0,3,0"
+                                    ToolTip="{Binding TooltipText}"
+                                    MouseLeftButtonDown="EntityCard_MouseLeftButtonDown">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsInteractive}" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <ContentPresenter Content="{Binding}"
+                                                  ContentTemplate="{StaticResource EntityCardBodyTemplate}"/>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- B) Standard / Climate / Template / Standalone Expander Card -->
+                <Border Visibility="{Binding NormalCardVisibility}"
+                        Background="{Binding CardBackground}"
+                        BorderBrush="{Binding CardBorder}"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        ToolTip="{Binding TooltipText}"
+                        MouseLeftButtonDown="EntityCard_MouseLeftButtonDown">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsInteractive}" Value="True">
+                                    <Setter Property="Cursor" Value="Hand"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+
+                    <StackPanel>
+                        <!-- Standalone Expander Header -->
+                        <Button Visibility="{Binding StandaloneExpanderVisibility}"
+                                Content="{Binding ExpanderButtonText}"
+                                Click="ExpanderToggle_Click"
+                                Cursor="Hand"
+                                Foreground="#E2E8F0"
+                                FontSize="12.5"
+                                FontWeight="SemiBold">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="bg" Background="Transparent" CornerRadius="10" Padding="11,9">
+                                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bg" Property="Background" Value="#24FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <!-- Main Card Body (for Entity / Climate / Template) -->
+                        <ContentPresenter Content="{Binding}"
+                                          ContentTemplate="{StaticResource EntityCardBodyTemplate}"
+                                          Margin="11,9">
+                            <ContentPresenter.Style>
+                                <Style TargetType="ContentPresenter">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding StandaloneExpanderVisibility}" Value="Visible">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentPresenter.Style>
+                        </ContentPresenter>
+
+                        <!-- Attached Expander Toggle Button -->
+                        <Button Visibility="{Binding AttachedExpanderVisibility}"
+                                Content="{Binding ExpanderButtonText}"
+                                Click="ExpanderToggle_Click"
+                                Cursor="Hand"
+                                Foreground="#CBD5E1"
+                                FontSize="11.5"
+                                FontWeight="SemiBold">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="expBg"
+                                            Background="#1BFFFFFF"
+                                            BorderBrush="#26FFFFFF"
+                                            BorderThickness="0,1,0,0"
+                                            CornerRadius="0,0,10,10"
+                                            Padding="8,5">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="expBg" Property="Background" Value="#30FFFFFF"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <!-- Nested Child Cards -->
+                        <ItemsControl ItemsSource="{Binding Children}"
+                                      Visibility="{Binding ChildrenVisibility}"
+                                      Margin="8,8,8,4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding CardBackground}"
+                                            BorderBrush="{Binding CardBorder}"
+                                            BorderThickness="1"
+                                            CornerRadius="9"
+                                            Padding="10,8"
+                                            Margin="0,0,0,6"
+                                            ToolTip="{Binding TooltipText}"
+                                            MouseLeftButtonDown="EntityCard_MouseLeftButtonDown">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsInteractive}" Value="True">
+                                                        <Setter Property="Cursor" Value="Hand"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <ContentPresenter Content="{Binding}"
+                                                          ContentTemplate="{StaticResource EntityCardBodyTemplate}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="Obnovit teď" Click="Refresh_Click"/>
+            <MenuItem Header="Nastavení a YAML editor..." Click="Settings_Click"/>
+            <MenuItem Header="Otevřít dashboard.yaml v editoru" Click="OpenYamlExternal_Click"/>
+            <Separator/>
+            <MenuItem x:Name="MenuAlwaysOnTop" Header="Vždy navrchu" IsCheckable="True" Click="ToggleTopmost_Click"/>
+            <MenuItem x:Name="MenuLockPosition" Header="Zamknout pozici" IsCheckable="True" Click="ToggleLock_Click"/>
+            <MenuItem x:Name="MenuAutostart" Header="Spustit při startu Windows" IsCheckable="True" Click="ToggleAutostart_Click"/>
+            <Separator/>
+            <MenuItem Header="Skrýt do tray lišty" Click="HideToTray_Click"/>
+            <MenuItem Header="Ukončit widget" Click="Exit_Click"/>
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border x:Name="RootBorder"
+            CornerRadius="16"
+            BorderBrush="#38FFFFFF"
+            BorderThickness="1"
+            MouseLeftButtonDown="RootBorder_MouseLeftButtonDown">
+        <Border.Background>
+            <SolidColorBrush x:Name="RootBgBrush" Color="#B8121826"/>
+        </Border.Background>
+
+        <Grid Margin="14,10,14,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Ellipse x:Name="StatusDot"
+                         Grid.Column="0"
+                         Width="8" Height="8"
+                         Fill="#FACC15"
+                         VerticalAlignment="Center"
+                         Margin="2,0,8,0"
+                         ToolTip="Stav připojení"/>
+
+                <TextBlock Grid.Column="1"
+                           Text="Home Assistant"
+                           Foreground="#F1F5F9"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="↻" Style="{StaticResource IconBtnStyle}" ToolTip="Obnovit" Click="Refresh_Click"/>
+                    <Button x:Name="PinButton" Content="📌" Style="{StaticResource IconBtnStyle}" ToolTip="Vždy navrchu" Click="ToggleTopmost_Click" FontSize="11"/>
+                    <Button Content="⚙" Style="{StaticResource IconBtnStyle}" ToolTip="Nastavení a YAML editor" Click="Settings_Click"/>
+                    <Button Content="—" Style="{StaticResource IconBtnStyle}" ToolTip="Skrýt do systémové lišty (tray)" Click="HideToTray_Click" FontSize="10"/>
+                    <Button Content="✕" Style="{StaticResource IconBtnStyle}" ToolTip="Ukončit" Click="Exit_Click" FontSize="11"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Info / Demo / YAML Error Banner -->
+            <Border x:Name="BannerBorder"
+                    Grid.Row="1"
+                    Background="#33F59E0B"
+                    BorderBrush="#66F59E0B"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="10,6"
+                    Margin="0,0,0,8"
+                    Cursor="Hand"
+                    Visibility="Collapsed"
+                    MouseLeftButtonDown="BannerBorder_MouseLeftButtonDown">
+                <TextBlock x:Name="BannerText"
+                           Text="Demo režim — klikněte zde pro připojení Home Assistantu"
+                           Foreground="#FEF3C7"
+                           FontSize="11.5"
+                           TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- Dashboard Cards -->
+            <ScrollViewer Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="EntitiesList"
+                              ItemTemplate="{StaticResource DashboardCardTemplate}"/>
+            </ScrollViewer>
+
+            <!-- Bottom-Docked Cards (dock: bottom) -->
+            <ItemsControl x:Name="BottomCardsList"
+                          Grid.Row="3"
+                          Margin="0,4,0,0"
+                          ItemTemplate="{StaticResource DashboardCardTemplate}"/>
+
+            <!-- Subtle Footer -->
+            <Grid Grid.Row="4" Margin="2,4,2,0">
+                <TextBlock x:Name="LastUpdatedText"
+                           Text="Připraveno"
+                           Foreground="#7A8AA3"
+                           FontSize="10.5"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
