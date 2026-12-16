@@ -1,49 +1,49 @@
 # Home Assistant Desktop Widget (Windows)
 
-Lehký, průhledný Windows widget (WPF / .NET 10) pro ovládání a přehled domácnosti z **Home Assistantu** přímo na ploše.
+A lightweight, transparent Windows desktop widget (WPF / .NET 10) for monitoring and controlling **Home Assistant** directly from your desktop.
 
-## Hlavní funkce
-- **Průhledné okno bez rámečku** s nastavitelnou průhledností, přetahováním myší, připnutím *Vždy navrchu* a zamknutím pozice.
-- **System Tray & Autostart** — běží jako ikona u hodin (nezabírá místo v hlavním panelu) a umí se spouštět se startem Windows.
-- **YAML dashboard (`dashboard.yaml`) + pravé HA Jinja2 šablony (`{{ ... }}`)** vyhodnocované přímo Home Assistantem přes `/api/template`, s vestavěným editorem i automatickým znovunačtením při uložení souboru.
-- **Specializované karty:**
-  - `entity` — přepínání kliknutím, vlastní ikona, barva, `secondary` text i `tap_action`
-  - `climate` — termostat s aktuální teplotou, režimem, ukazatelem, tlačítky `−` / `+` a rozbalovacími pod-kartami (`expander`)
-  - `light` — RGBCCT světlo s posuvníkem jasu, posuvníkem teploty bílé (`color_temp_kelvin`) a paletou barev
-  - `template`, `grid`, `expander` — plus podmíněná viditelnost `show_if` a připnutí ke spodku okna `dock: bottom`
-- **Záloha a vlastní cesta** — v Nastavení lze změnit umístění `dashboard.yaml` a zálohovat/obnovovat konfiguraci.
+## Features
+- **Frameless transparent glass UI** with adjustable opacity, drag & resize, *Always on Top*, and position lock.
+- **System Tray & Autostart** — hides from the taskbar into a tray icon next to the clock, with optional *Start with Windows*.
+- **YAML Dashboard (`dashboard.yaml`) + Native HA Jinja2 Templates (`{{ ... }}`)** — templates are evaluated live by Home Assistant via `/api/template`, with a built-in YAML editor and automatic live reload on file save.
+- **Built-in Card Types:**
+  - `entity` — click-to-toggle entities, custom icons, colors, `secondary` text, and custom `tap_action`
+  - `climate` — thermostat overview with current temp, HVAC mode toggle, target bar, `−` / `+` controls, and expandable sub-cards (`expander`)
+  - `light` — RGBCCT light card with brightness slider, white color temperature slider (`color_temp_kelvin`), white presets, and RGB color swatches
+  - `template`, `grid`, `expander` — plus conditional visibility (`show_if`) and bottom pinning (`dock: bottom`)
+- **Backup & Custom Path** — change the `dashboard.yaml` location or export/import backups right from Settings.
 
-## Sestavení a spuštění
-Vyžaduje **.NET 10 SDK** (Windows):
+## Build & Run
+Requires **.NET 10 SDK** on Windows:
 ```powershell
-# Spuštění
+# Run directly
 dotnet run
 
-# Samostatný jedno-souborový .exe
+# Build a standalone single-file .exe
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o .\publish
 ```
 
-## Rychlé nastavení
-1. V Home Assistantu vytvořte **Dlouhodobý přístupový token** (*Profil → Zabezpečení*).
-2. Ve widgetu klikněte na **`⚙`**, vložte URL vašeho HA a token.
-3. Upravte `dashboard.yaml` přímo v okně Nastavení (nebo externě — např. ve VS Code).
+## Quick Setup
+1. In Home Assistant, create a **Long-Lived Access Token** (*Profile → Security*).
+2. Click **`⚙`** in the widget and enter your Home Assistant URL and token.
+3. Edit `dashboard.yaml` in the built-in editor (or externally in VS Code — changes reload automatically).
 
-### Krátká ukázka `dashboard.yaml`
+### Example `dashboard.yaml`
 ```yaml
 cards:
   - type: climate
     entity: climate.thermostat_master
-    name: Topení
+    name: Heating
     expander:
-      title: Místnosti
+      title: Rooms
       cards:
         - type: climate
           entity: climate.termostat_obyvak
-          name: Obývák
+          name: Living Room
 
   - type: light
-    entity: light.rgb_svetlo
-    name: RGB světlo
+    entity: light.rgb_light
+    name: RGB Light
 
   - type: template
     icon: ⚠️
